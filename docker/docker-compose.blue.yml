@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  frontend-blue:
+    image: devops-portal-frontend:latest
+    container_name: frontend-blue
+    restart: unless-stopped
+    ports:
+      - "3001:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - devops-net
+
+  backend-blue:
+    image: devops-portal-backend:latest
+    container_name: backend-blue
+    restart: unless-stopped
+    ports:
+      - "8001:8000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - backend-blue-data:/app/data
+    group_add:
+      - "999"
+    env_file:
+      - ../backend/.env
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - devops-net
+
+volumes:
+  backend-blue-data:
+
+networks:
+  devops-net:
+    external: true
